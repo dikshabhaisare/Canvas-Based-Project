@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body>
+    <div class="bg-zinc-500 z-0 w-full">
+      <div class="parent relative top-0 left-0 w-full h-[700vh] bg-red-500">
+        <div class="w-100 sticky top-0 left-0 h-100vh">
+          <canvas class="w-full h-screen" id="frames"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"
+      integrity="sha512-NcZdtrT77bJr4STcmsGAESr06BYGE8woZdSdEgqnpyqac7sugNO+Tr4bGwGF3MsnEkGKhU2KL2xh6Ec+BqsaHA=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"
+      integrity="sha512-P2IDYZfqSwjcSjX0BKeNhwRUH8zRPGlgcWl5n6gBLzdi4Y5/0O4zaXrtO4K9TZK6Hn1BenYpKowuCavNandERg=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script>
+      //here we are selecting the canvas we wanna work on
+      const canvas = document.querySelector("canvas");
+      //here we fetching all the tools to build 2d animation on this particular canvas
+      const context = canvas.getContext("2d");
+
+      //Creating object that keeps the track of first and last frames indexing
+      const frames = {
+        currentIndex: 0,
+        maxIndex: 382,
+      };
+
+      let imageLoaded = 0;
+      const images = [];
+      //creating preloader() function so that there cannot be any bad userexperience during scrolltrigger effect.
+      //we are preloading images before animation for better exprience
+      function preloader() {
+        //we are traversing from first image to last image
+        for (let i = 1; i <= frames.maxIndex; i++) {
+          //here we are trying to generate the Url of the images
+          const imageUrl = `./frames/frame_${i
+            .toString()
+            .padStart(4, "0")}.jpeg`;
+          //here we are making an image object jo memory me banta hai but yeh DOM ke through visible nhi hoga it will be only visible with the help of js manipulations logics.
+          // this creates the new HTMLImageElement(<img>)
+          const img = new Image(); //this is creating image tag i.e. <img> that will be later use with src so that it can be use as complete img tag i.e. <img>
+          //yeh line image ko apna path btati h ki uska source(path) kya hai - taki browser usko load kr sake.
+          img.src = imageUrl; //basically its working like img tag only <img src="imageUrl"> -> here img.src = <img src=""> and path is imageUrl
+          //jab image successfully load hojati tab yeh function run hota hai, yeh ek event listener hai jo load event ke liye hota h
+          img.onload = () => {
+            //jab bhi ek image load hoti h tab counter + 1 ho jata hai
+            imageLoaded++;
+            //agar imageLaoded badh kr 382 i.e. maxIndex ke equal hogya toh loadImages(frames.currentIndex) aur startAnimation chalega.
+            if (imageLoaded === frames.maxIndex) {
+              //yeh current image ko canvas pr draw krega
+              loadImages(frames.currentIndex);
+              //yeh animation start krega..
+              startAnimation();
+            }
+
+            //yeh image[] array me img ko daal dega jo bhi image ka animation complete hote jayega.. so that humare pas sari images thik se store rahe.
+            images.push(img);
+          };
+        }
+      }
+
+      function loadImages(index) {
+        if (index >= 0 && index <= frames.maxIndex) {
+          const img = images[index];
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+
+          //kabhi kabhi image humare canvas se badi ho skti hai kabhi kabhi choti bhi ho skti h toh iss case ko handle krne ke liye hum aspect ratio nikalte hai yeh humari image ke size ko canvas ke according scale krti h
+          const scaleX = canvas.width / img.width;
+          const scaleY = canvas.height / img.height;
+          const scale = Math.max(scaleX, scaleY);
+
+          const newWidth = img.width * scale;
+          const newHeight = img.height * scale;
+
+          const offsetX = (canvas.width - newWidth) / 2;
+          const offsetY = (canvas.height - newHeight) / 2;
+
+          context.clearRect(0, 0, canvas.width, canvas.height);
+          context.imageSmoothingEnabled = true;
+          context.imageSmoothingQuality = "high";
+          context.drawImage(img, offsetX, offsetY, newWidth, newHeight);
+          frames.currentIndex = index;
+        }
+      }
+
+      function startAnimation() {
+        var tl = gsap.timeline({
+          scale: 0.7,
+          scrollTrigger: {
+            trigger: ".parent",
+            start: "top 15%",
+            scrub: 2,
+            end: "bottom 15%",
+            markers: true,
+          },
+        });
+        tl.to(frames, {
+          currentIndex: frames.maxIndex,
+          onUpdate: function () {
+            loadImages(Math.floor(frames.currentIndex));
+          },
+        });
+      }
+
+      preloader();
+    </script>
+  </body>
+</html>
